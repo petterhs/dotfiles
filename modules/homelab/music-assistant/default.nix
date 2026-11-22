@@ -3,6 +3,8 @@
 {
   systemd.services.music-assistant = {
     path = [ pkgs.librespot-ma ];
+    # Public Spotify app identifier; source builds do not bundle MA's shared ID.
+    environment.MASS_APP_VAR_SPOTIFY_CLIENT_ID = "8c8066f927134369ad38f37edf1d28dd";
     # NetworkManager can finish startup before a usable LAN address exists.
     # Retry transient discovery failures instead of staying failed until reboot.
     serviceConfig = {
