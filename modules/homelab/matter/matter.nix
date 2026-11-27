@@ -12,6 +12,7 @@ let
     host = "192.168.68.60";
     port = 6638;
   };
+  chipOtaProvider = pkgs.callPackage ./chip-ota-provider.nix { };
 in
 {
   dotfiles.workarounds.matter-paa-certificates = {
@@ -25,6 +26,17 @@ in
     removeWhen = "The upstream package handles rejected PAA certificates without aborting startup. Remove the package override, patch file, and this entry together; verify startup after a reboot and a successful response from port 5580 /info. Keep the API readiness check unless upstream provides equivalent detection.";
   };
 
+  dotfiles.workarounds.matter-ota-provider = {
+    description = "The native Python Matter Server package omits chip-ota-provider-app, so device firmware updates fail. Supply the official provider binary on the service PATH.";
+    since = "2026-11-27";
+    upstream = "https://github.com/NixOS/nixpkgs/issues/528763";
+    files = [
+      "modules/homelab/matter/matter.nix"
+      "modules/homelab/matter/chip-ota-provider.nix"
+    ];
+    removeWhen = "The upstream Matter Server package supplies a working OTA provider. Remove the local package, service PATH addition, and this entry together; verify that a device firmware update can start and complete. Until then, review the provider version when updating Python Matter Server.";
+  };
+
   services.matter-server = {
     enable = true;
     # Newer cryptography rejects malformed certificates in the upstream PAA
@@ -35,6 +47,7 @@ in
   };
 
   systemd.services.matter-server = {
+    path = [ chipOtaProvider ];
     # Startup exceptions can leave the event loop alive without an API socket.
     # Hold startup until the API responds so systemd can restart a stuck process.
     postStart = ''
@@ -71,6 +84,16 @@ in
   };
 
   networking.firewall.allowedTCPPorts = [ 8081 ];
+  # The OTA provider uses --secured-device-port 0, so Linux allocates a port
+  # from littleboy's ip_local_port_range (32768-60999). Devices initiate the
+  # connection to that port; allow it only on the local Thread interface.
+  networking.firewall.interfaces.${config.services.openthread-border-router.interfaceName}.allowedUDPPortRanges =
+    [
+      {
+        from = 32768;
+        to = 60999;
+      }
+    ];
 
   systemd.services.otbr-spinel-tcp-proxy = {
     description = "TCP → PTY bridge for SLZB Thread RCP (otbr-agent)";
