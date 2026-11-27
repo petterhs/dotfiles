@@ -1,6 +1,8 @@
 # Common Nix configuration
 { config, pkgs, ... }:
 {
+  imports = [ ./workarounds.nix ];
+
   nixpkgs.config.allowUnfree = true;
 
   # Make ready for nix flakes

@@ -179,6 +179,52 @@ Caddy server configuration for custom Teams backgrounds in `modules/common/teams
 
 ## 📝 Maintenance
 
+### Temporary workarounds and rebuild reminders
+
+Temporary patches, package pins used to bypass bugs, and compatibility overrides
+must have an entry in `dotfiles.workarounds`. Declare the entry **next to the
+implementation**, in the same host or service module, so it only affects hosts
+that use the workaround. Agents making these fixes should add the entry in the
+same change rather than leaving only a TODO or a pinned version.
+
+The shared [workaround module](modules/common/workarounds.nix), imported through
+`modules/common/nix.nix`, collects these entries and adds them to NixOS `warnings`.
+They appear as `evaluation warning: Local workaround ...` during
+`nixos-rebuild build`, `boot`, or `switch`. Each reminder includes the reason,
+date added, upstream reference, affected files, and removal criteria.
+
+Example, alongside a temporary package override:
+
+```nix
+dotfiles.workarounds.example-package-startup = {
+  description = "Package startup fails in the current release; use a local patch until upstream fixes it.";
+  since = "2026-11-27";
+  upstream = "https://github.com/OWNER/PROJECT/issues/123";
+  files = [ "modules/hosts/example.nix" ];
+  removeWhen = "A release containing the upstream fix is available. Remove the override and this entry together, then verify a clean restart.";
+};
+```
+
+Use a stable, descriptive ID for each workaround. `description`, `since`, and
+`removeWhen` are required; `upstream` and `files` are optional. `enable` defaults
+to `true` and should follow the workaround's actual condition if it is
+conditional. Do not set it to `false` merely to hide a workaround that is still
+applied. Routine configuration and intentional long-term version choices do not
+need entries.
+
+To inspect the list without rebuilding:
+
+```bash
+nix eval --json '.#nixosConfigurations.littleboy.config.dotfiles.workarounds'
+```
+
+After updating flake inputs, review the warnings and linked upstream issues.
+Remove a workaround only after checking the unpatched/unpinned version at runtime;
+a successful evaluation or build alone does not prove the original bug is fixed.
+Remove its registry entry in the same change. Entries never expire or remove
+fixes automatically. The Matter PAA certificate patch is the first registered
+workaround; its API readiness/restart settings are separate reliability measures.
+
 ### Adding a new host
 1. Create hardware configuration in `hosts/new-host/`
 2. Create host-specific module in `modules/hosts/new-host.nix`

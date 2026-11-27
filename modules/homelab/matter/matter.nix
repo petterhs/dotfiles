@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   # SLZB-MR4U Thread RCP exposed as Spinel-over-TCP (SLZB-OS). Upstream otbr-agent only
   # implements spinel+hdlc+uart / spi / vendor — not spinel+tcp — so we mirror the HA OTBR
@@ -9,7 +14,41 @@ let
   };
 in
 {
-  services.matter-server.enable = true;
+  dotfiles.workarounds.matter-paa-certificates = {
+    description = "Matter Server 8.1.2 can stall during startup when cryptography rejects a downloaded PAA certificate; a local patch skips unparseable entries.";
+    since = "2026-11-27";
+    upstream = "https://github.com/NixOS/nixpkgs/issues/557643";
+    files = [
+      "modules/homelab/matter/matter.nix"
+      "modules/homelab/matter/skip-invalid-paa-certificates.patch"
+    ];
+    removeWhen = "The upstream package handles rejected PAA certificates without aborting startup. Remove the package override, patch file, and this entry together; verify startup after a reboot and a successful response from port 5580 /info. Keep the API readiness check unless upstream provides equivalent detection.";
+  };
+
+  services.matter-server = {
+    enable = true;
+    # Newer cryptography rejects malformed certificates in the upstream PAA
+    # registry. Skip those entries without changing certificate verification.
+    package = pkgs.python-matter-server.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ./skip-invalid-paa-certificates.patch ];
+    });
+  };
+
+  systemd.services.matter-server = {
+    # Startup exceptions can leave the event loop alive without an API socket.
+    # Hold startup until the API responds so systemd can restart a stuck process.
+    postStart = ''
+      until ${lib.getExe pkgs.curl} --fail --silent --max-time 2 \
+        http://127.0.0.1:${toString config.services.matter-server.port}/info >/dev/null; do
+        sleep 2
+      done
+    '';
+    serviceConfig = {
+      Restart = "on-failure";
+      RestartSec = 10;
+      TimeoutStartSec = 300;
+    };
+  };
 
   services.openthread-border-router = {
     enable = true;

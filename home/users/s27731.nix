@@ -21,6 +21,7 @@
   # Packages that should be installed to the user profile.
   home.packages = with pkgs; [
     teams-for-linux
+    libfido2 # fido2-token/cred/assert so Teams can cancel the passkey prompt
     sox # audio file processing
   ];
 }
