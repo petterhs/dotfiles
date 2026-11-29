@@ -71,28 +71,6 @@
         home-manager.nixosModules.home-manager
       ];
 
-      # Homelab modules (for littleboy)
-      homelabModules = [
-        ./modules/homelab/default.nix
-      ];
-
-      # Server modules (for littleboy - headless)
-      serverModules = [
-        sops-nix.nixosModules.sops
-        # Ensure overlays are applied inside NixOS evaluation
-        {
-          nixpkgs.overlays = [
-            (import ./overlays/home-assistant-custom.nix)
-          ];
-        }
-        ./modules/common/nix.nix
-        ./modules/common/server.nix
-        ./modules/common/server-development.nix
-        ./modules/common/server-home-manager.nix
-        ./modules/common/secrets.nix
-        home-manager.nixosModules.home-manager
-      ];
-
       # Lean modules for Raspberry Pi hosts (no EFI / Docker / PipeWire)
       piServerModules = [
         sops-nix.nixosModules.sops
@@ -153,29 +131,21 @@
           specialArgs = {
             inherit inputs;
           };
-          modules =
-            serverModules
-            ++ homelabModules
-            ++ [
-              family-recipe-importer.nixosModules.default
-              ./hosts/littleboy/hardware-configuration.nix
-              ./modules/hosts/littleboy.nix
-              {
-                environment.systemPackages = [
-                  # Additional server packages can be added here
-                ];
-              }
-              {
-                home-manager.users.petter = {
-                  imports = [
-                    ./home/users/littleboy-server.nix
-                  ];
-                };
-                home-manager.extraSpecialArgs = {
-                  inherit nixvim-config;
-                };
-              }
-            ];
+          modules = [
+            ./hosts/littleboy/hardware-configuration.nix
+            ./modules/hosts/littleboy.nix
+          ];
+        };
+        "prepotente" = nixpkgs.lib.nixosSystem {
+          inherit system;
+          specialArgs = {
+            inherit inputs;
+          };
+          modules = [
+            sops-nix.nixosModules.sops
+            ./hosts/prepotente/hardware-configuration.nix
+            ./modules/hosts/prepotente.nix
+          ];
         };
         "travis" = nixpkgs.lib.nixosSystem {
           system = "aarch64-linux";

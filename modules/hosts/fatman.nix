@@ -34,7 +34,7 @@
       User = "petter";
       Group = "users";
       EnvironmentFile = "/run/secrets/family-recipe-importer-worker.env";
-      ExecStart = "${inputs.family-recipe-importer.packages.${pkgs.system}.default}/bin/recipe-video-worker --queue http://littleboy:8088 --worker-id fatman";
+      ExecStart = "${inputs.family-recipe-importer.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/recipe-video-worker --queue http://prepotente:8088 --worker-id fatman";
       Restart = "on-failure";
       RestartSec = 30;
       TimeoutStopSec = 30;

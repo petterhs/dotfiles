@@ -32,7 +32,7 @@
       User = "s27731";
       Group = "users";
       EnvironmentFile = "/run/secrets/family-recipe-importer-worker.env";
-      ExecStart = "${inputs.family-recipe-importer.packages.${pkgs.system}.default}/bin/recipe-video-worker --queue http://littleboy:8088 --worker-id no-kon-lx-016";
+      ExecStart = "${inputs.family-recipe-importer.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/recipe-video-worker --queue http://prepotente:8088 --worker-id no-kon-lx-016";
       Restart = "on-failure";
       RestartSec = 30;
       TimeoutStopSec = 30;

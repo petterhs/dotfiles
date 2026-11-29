@@ -20,11 +20,13 @@ dotfiles/
 │   └── hosts/            # Host-specific configurations
 │       ├── fatman.nix
 │       ├── fatman-btc.nix # Bitcoin node (fatman only)
-│       ├── littleboy.nix
+│       ├── littleboy.nix # Minimal retired host
+│       ├── prepotente.nix # Production homelab
 │       └── no-kon-lx-016.nix
 ├── hosts/                # Hardware-specific configurations
 │   ├── fatman/
 │   ├── littleboy/
+│   ├── prepotente/
 │   ├── travis/
 │   └── no-kon-lx-016/
 ├── home/                 # Home-manager user configurations
@@ -46,12 +48,20 @@ dotfiles/
   - Users: `petter`, `petter-work`
 
 ### littleboy
-- **Purpose**: Headless homelab server
-- **Features**:
-  - Homelab services (Immich, Music Assistant, Home Assistant etc.)
-  - PostgreSQL and Redis
-  - Docker support
-  - User: `petter`
+- **Purpose**: Retired homelab server; powered off with original disks retained
+- Its old application/controller instances remain disabled. Do not start them
+  alongside the migrated instances on prepotente.
+
+### prepotente
+
+- **Purpose**: Production headless homelab server
+- Home Assistant, Zigbee/Matter/Thread, media services, Nextcloud and Syncthing
+- Dedicated service users, local PostgreSQL peer authentication, Proton download namespace
+- SSD system/application state and a single-disk ZFS media pool with monthly scrubbing
+- Migration status and remaining work: [replacement guide](docs/littleboy-server-replacement.md)
+- Encrypted incremental Proton Drive backups are prepared; authentication and first upload are pending.
+  Scope/setup/recovery: [prepotente backups](docs/prepotente-backups.md).
+  Existing encrypted migration archives are retained.
 
 ### travis
 - **Purpose**: Raspberry Pi 4 Hermes / Signal agent
@@ -78,9 +88,9 @@ For fatman:
 sudo nixos-rebuild switch --flake '.#fatman'
 ```
 
-For littleboy:
+For the production server:
 ```bash
-sudo nixos-rebuild switch --flake '.#littleboy'
+sudo nixos-rebuild switch --flake '.#prepotente'
 ```
 
 For travis (build on fatman, deploy to the Pi — see [docs/travis.md](docs/travis.md)):
@@ -215,7 +225,7 @@ need entries.
 To inspect the list without rebuilding:
 
 ```bash
-nix eval --json '.#nixosConfigurations.littleboy.config.dotfiles.workarounds'
+nix eval --json '.#nixosConfigurations.prepotente.config.dotfiles.workarounds'
 ```
 
 After updating flake inputs, review the warnings and linked upstream issues.

@@ -1,0 +1,91 @@
+# Production replacement host; littleboy is retired.
+{ pkgs, ... }:
+{
+  imports = [
+    ./prepotente-storage.nix
+    ./prepotente-download-vpn.nix
+    ./prepotente-media.nix
+    ./prepotente-syncthing.nix
+    ./prepotente-apps.nix
+    ./prepotente-nextcloud.nix
+    ./prepotente-home-control.nix
+    ./prepotente-entrypoints.nix
+    ./prepotente-backups.nix
+  ];
+
+  networking.hostName = "prepotente";
+  networking.networkmanager.enable = true;
+  networking.firewall.enable = true;
+
+  # Join as a new machine with `sudo tailscale up`; keep OpenSSH key login.
+  # Do not copy littleboy's /var/lib/tailscale machine identity.
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+  };
+
+  # ReadMeABook uses system Docker; no rootless daemon or docker-group access
+  # for petter (that would grant effective root access).
+  virtualisation.docker.enable = true;
+
+  # Root reads this host's own SSH identity for decryption. Do not import the
+  # shared secrets module: it also copies an age identity into user homes.
+  # Application secrets explicitly select the host-specific encrypted file.
+  sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+
+  boot.loader.systemd-boot = {
+    enable = true;
+    configurationLimit = 5;
+  };
+  boot.loader.efi.canTouchEfiVariables = true;
+
+  time.timeZone = "Europe/Oslo";
+  i18n.defaultLocale = "en_US.UTF-8";
+  console.keyMap = "no";
+
+  users.users.petter = {
+    isNormalUser = true;
+    uid = 1000;
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+    ];
+    # Set a private local/sudo password from the installer before rebooting.
+    initialHashedPassword = "!";
+    openssh.authorizedKeys.keyFiles = [ ../../secrets/id_ed25519.pub ];
+  };
+  security.sudo.wheelNeedsPassword = true;
+  services.openssh = {
+    enable = true;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
+
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
+  environment.systemPackages = with pkgs; [
+    git
+    vim
+    rsync
+    sops
+    age
+    ssh-to-age
+    smartmontools
+    nvme-cli
+  ];
+
+  services.fstrim.enable = true;
+  services.journald.settings.Journal = {
+    SystemMaxUse = "512M";
+    SystemMaxFileSize = "64M";
+    MaxRetentionSec = "14day";
+  };
+
+  # Fresh installation; do not inherit littleboy's older state version.
+  system.stateVersion = "26.11";
+}

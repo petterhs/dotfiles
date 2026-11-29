@@ -1,3 +1,7 @@
+> Historical littleboy setup. Littleboy is retired. Production runs on
+> prepotente; `scripts/setup-proton-wireguard.sh` now updates its host-specific
+> secret file. Do not re-enable littleboy's downloader.
+
 # qBittorrent on Proton (littleboy)
 
 Torrent traffic from qBittorrent leaves through Proton. Tailscale, Caddy, and the rest of littleboy keep the normal default route. littleboy stays `192.168.68.58`.
