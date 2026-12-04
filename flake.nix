@@ -20,7 +20,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     rfid-jukebox = {
-      url = "path:/home/s27731/rfid_jukebox";
+      url = "github:petterhs/rfid_jukebox";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {

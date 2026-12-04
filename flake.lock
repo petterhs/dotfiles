@@ -880,14 +880,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1796413288,
-        "narHash": "sha256-bG2HRtYbjh6rdy13mJLawxe1NRxkPocS69oNOTcUIjY=",
-        "path": "/home/s27731/rfid_jukebox",
-        "type": "path"
+        "lastModified": 1796413968,
+        "narHash": "sha256-dHDAlNXr5yFKc29e6vwNng7X2ZZ00UZ7zTF2me2hMNM=",
+        "owner": "petterhs",
+        "repo": "rfid_jukebox",
+        "rev": "dab1e5fde9d83b28955604e7d6405559a1c76dc1",
+        "type": "github"
       },
       "original": {
-        "path": "/home/s27731/rfid_jukebox",
-        "type": "path"
+        "owner": "petterhs",
+        "repo": "rfid_jukebox",
+        "type": "github"
       }
     },
     "root": {
