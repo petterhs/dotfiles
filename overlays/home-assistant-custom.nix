@@ -1,4 +1,28 @@
-self: super: {
+self: super:
+let
+  releaseCard =
+    {
+      pname,
+      version,
+      repository,
+      assets,
+    }:
+    let
+      entrypoint = "${pname}/${pname}.js";
+      files = self.lib.mapAttrsToList (filename: hash: {
+        name = "${pname}/${filename}";
+        path = self.fetchurl {
+          url = "https://github.com/${repository}/releases/download/v${version}/${filename}";
+          inherit hash;
+        };
+      }) assets;
+    in
+    (self.linkFarm "${pname}-${version}" files).overrideAttrs (_: {
+      inherit pname version;
+      passthru = { inherit entrypoint; };
+    });
+in
+{
   # Extra Python libs for custom components must live in home-assistant.python3Packages (same
   # interpreter as HA), not in top-level python3Packages, which is often a different version.
   home-assistant = super.home-assistant.override {
@@ -169,6 +193,42 @@ self: super: {
   };
 
   home-assistant-custom-lovelace-modules = (super.home-assistant-custom-lovelace-modules or { }) // {
+    calendar-card-pro = releaseCard {
+      pname = "calendar-card-pro";
+      version = "6.1.1";
+      repository = "alexpfau/calendar-card-pro";
+      assets = {
+        "calendar-card-pro.js" = "sha256-pAjX8g4D6mmA6c2jN4NJYvrJnCEYVtCKWZpdHEcPnVg=";
+        "editor-de.js" = "sha256-pJ/UVbaN664Oc72toM1+oiQiZ2KnCK5QMBPIEutG2EI=";
+        "editor-et.js" = "sha256-KaDsRsQ5hWUDxkGj5vCqcvyAWb5h0I02bBTx6dxP4Ms=";
+        "editor-it.js" = "sha256-hYRXwxZegcPqseYjrPMLL400d+IPM4b1WqjeLtCuOwg=";
+        "editor-ja.js" = "sha256-zpgmuUp0UTD2wBIUbYkqogtbXJtgJ2QMJ8M9xGM/gIQ=";
+        "editor-ko.js" = "sha256-cQcCEELkuOlk4PteTd4SFG7YOlAiFKss9vWsWDpbxaA=";
+        "editor-lt.js" = "sha256-G/c2vCKxxIj+iAkgkh5ig86Wz1rCcN43KyGZ76ZIOJM=";
+        "editor-lv.js" = "sha256-2R0HSnkctI1EgDixpetvb9YJ0heCwwZHmMWkblZSswM=";
+        "editor-nb.js" = "sha256-lpnXJIW3BMcwqrAMUqjkUzIKzc6PNYrvHVjflysuGvM=";
+        "editor-pl.js" = "sha256-hvJ+SLgG9dp0YtF1Am09QyxnrsUIfcOfOIpqFq043f0=";
+        "editor-sk.js" = "sha256-w0z/fbLmyuolf2ssSnp7soszGeqRbt7KnZUbjP7xfGM=";
+        "editor-sv.js" = "sha256-wb/KDtfQTV3VDCRQRM4lhgggg8Nm8n6yiE0ug5X8ttQ=";
+        "editor.js" = "sha256-srFHBoO/7D9kTOglmTKwl+KxlrMQg8c0GL4w7v2b07E=";
+      };
+    };
+
+    simple-tabs = releaseCard {
+      pname = "simple-tabs";
+      version = "1.6.0";
+      repository = "agoberg85/home-assistant-simple-tabs";
+      assets."simple-tabs.js" = "sha256-iHvOiOgYmH7U2G0OQs58A4ehE9t+yxpkkwcPSUYcoWc=";
+    };
+
+    mediocre-hass-media-player-cards = releaseCard {
+      pname = "mediocre-hass-media-player-cards";
+      version = "0.30.0";
+      repository = "antontanderup/mediocre-hass-media-player-cards";
+      assets."mediocre-hass-media-player-cards.js" =
+        "sha256-Lgf0cn7Ta+sZ7IjUqJ+cy5C11c/TT9s+pG8Im90XR1Q=";
+    };
+
     "flower-card" = super.callPackage (
       {
         lib,

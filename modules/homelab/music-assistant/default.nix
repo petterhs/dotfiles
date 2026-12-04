@@ -24,6 +24,7 @@
       "hass" # Home Assistant integration
       "hass_players" # Home Assistant media players
       "jellyfin"
+      "radiobrowser" # Live radio, including NRK and P4
       "sendspin"
       "spotify" # Spotify music service
       "spotify_connect"

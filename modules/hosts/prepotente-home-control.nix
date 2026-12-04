@@ -22,6 +22,20 @@ in
     openFirewall = true;
   };
   services.matter-server.openFirewall = true;
+  services.home-assistant.customLovelaceModules = with pkgs.home-assistant-custom-lovelace-modules; [
+    calendar-card-pro
+    kiosk-mode
+    mediocre-hass-media-player-cards
+    simple-tabs
+  ];
+  services.home-assistant.config.lovelace.dashboards.dashboard-hjem-preview = {
+    mode = "yaml";
+    title = "Hjem – forhåndsvisning";
+    icon = "mdi:home-edit-outline";
+    filename = "hjem-preview.yaml";
+    require_admin = true;
+    show_in_sidebar = true;
+  };
   # Sonos speakers send subscription events back to Home Assistant on this port.
   networking.firewall.interfaces.eno1.allowedTCPPorts = [ 1400 ];
   systemd.services =

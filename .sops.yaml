@@ -6,7 +6,7 @@ keys:
   - &prepotente: age134gmptr0jtkynafp3sma5w8qtayczmadcfhhpzylj0vdjvzj45ws2l6v6h
 creation_rules:
   # Dedicated host file, with the two existing admin machines as recovery recipients.
-  - path_regex: secrets/prepotente\.yaml$
+  - path_regex: secrets/prepotente(-ha-mcp)?\.yaml$
     age:
       - age107e6x6v7x2zg4jjm5a6wu4ymp04vwsgh4u7a5hm8zee0yjdmsevquzw7qx
       - age140scfxll56038kcvpxelttddhw9k0tmqm6tf724up5368h7wc56s454v06

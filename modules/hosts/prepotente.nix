@@ -7,8 +7,13 @@
     ./prepotente-media.nix
     ./prepotente-syncthing.nix
     ./prepotente-apps.nix
+    ./prepotente-photos.nix
+    ./prepotente-requests.nix
+    ./prepotente-decluttarr.nix
+    ./prepotente-extra-media.nix
     ./prepotente-nextcloud.nix
     ./prepotente-home-control.nix
+    ./prepotente-ha-mcp.nix
     ./prepotente-entrypoints.nix
     ./prepotente-backups.nix
   ];
@@ -72,6 +77,7 @@
     git
     vim
     rsync
+    libarchive # Read/import MP3 data CDs without mounting their filesystems.
     sops
     age
     ssh-to-age

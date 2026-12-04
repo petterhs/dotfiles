@@ -9,11 +9,14 @@ let
       passwordFile = config.sops.secrets.prepotente-backup-password.path;
       dataset = "tank/media";
       mediaRoot = "/srv/storage/media";
+      photoDataset = "tank/immich";
+      photoRoot = "/srv/storage/immich";
       storageCheck = config.systemd.services.prepotente-storage-ready.serviceConfig.ExecStart;
       libraries = [
         "Audiobooks"
         "Books"
         "Audiobooks-inbox"
+        "Rips/audio"
       ];
       readinessPaths = [
         "/var/lib/prepotente-media-ready"
@@ -42,6 +45,14 @@ let
         "music-assistant"
         "mealie"
         "family-recipe-importer-queue"
+        "family-recipe-importer-worker"
+        "seerr"
+        "maintainerr"
+        "decluttarr"
+        "immich-server"
+        "immich-machine-learning"
+        "docker-pinchflat-ngx"
+        "docker-arm"
         "jellyfin"
         "audiobookshelf"
         "calibre-web"
@@ -69,6 +80,12 @@ let
         "mediaconfs/radarr"
         "mediaconfs/readmeabook"
         "var/lib/nextcloud"
+        "var/lib/private/seerr"
+        "var/lib/private/maintainerr"
+        "var/lib/private/decluttarr"
+        "var/lib/immich"
+        "var/lib/pinchflat-ngx"
+        "var/lib/arm"
       ];
     }
   );
@@ -120,7 +137,6 @@ in
       "postgresql.service"
     ];
     unitConfig = {
-      ConditionPathExists = "/var/lib/prepotente-backup/enabled";
       OnSuccess = "prepotente-proton-upload.service";
     };
     serviceConfig = {
@@ -144,7 +160,8 @@ in
       "network-online.target"
       "prepotente-backup.service"
     ];
-    unitConfig.ConditionPathExists = "/var/lib/prepotente-backup/enabled";
+    # Manual upload-only retry uses an already completed local repository.
+    unitConfig.ConditionPathExists = "/var/lib/prepotente-backup/repository-id.json";
     serviceConfig = {
       Type = "oneshot";
       User = publisher;
@@ -162,12 +179,5 @@ in
       Nice = 10;
     };
   };
-  systemd.timers.prepotente-backup = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "*-*-* 03:30:00";
-      RandomizedDelaySec = "20m";
-      Persistent = true;
-    };
-  };
+  # Manual only: neither service is wanted at boot and no timer is defined.
 }

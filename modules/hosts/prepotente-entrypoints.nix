@@ -12,6 +12,8 @@ let
     calibre = 8083;
     music = 8095;
     mealie = 9000;
+    immich = 2283;
+    seerr = 5055;
   };
   tunnelId = "51b6452b-e758-456f-9b8c-e28b40d4636c";
 in

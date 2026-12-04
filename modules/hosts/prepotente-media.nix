@@ -146,7 +146,12 @@ in
             enable = true;
             vpnNamespace = "proton";
           };
-          serviceConfig.RestrictNamespaces = lib.mkForce false;
+          serviceConfig = {
+            RestrictNamespaces = lib.mkForce false;
+            # Recover from crashes without restarting an intentional stop.
+            Restart = "on-failure";
+            RestartSec = 10;
+          };
         }
       ];
       proton = {

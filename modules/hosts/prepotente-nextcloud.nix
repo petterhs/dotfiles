@@ -1,12 +1,24 @@
 {
+  config,
   lib,
   pkgs,
   ...
 }:
+let
+  httpsHost = "prepotente.tail3e8bb.ts.net";
+  httpsUrl = "https://${httpsHost}";
+in
 {
+  # Caddy obtains and renews this node's certificate from local tailscaled.
+  # HTTPS Certificates must be enabled in the tailnet DNS settings. No Funnel.
+  services.tailscale.permitCertUid = "caddy";
   services.nextcloud = {
     enable = true;
     package = pkgs.nextcloud35;
+    extraApps = {
+      inherit (config.services.nextcloud.package.packages.apps) calendar;
+    };
+    extraAppsEnable = true;
     hostName = "cloud.lab.hoem.tech";
     https = false;
     maxUploadSize = "512M";
@@ -22,8 +34,15 @@
         "cloud.lab.hoem.tech"
         "lab.hoem.tech"
         "prepotente"
+        httpsHost
       ];
-      overwriteprotocol = "http";
+      trusted_proxies = [
+        "127.0.0.1"
+        "::1"
+      ];
+      overwriteprotocol = "https";
+      overwritehost = httpsHost;
+      "overwrite.cli.url" = httpsUrl;
       default_phone_region = "NO";
     };
   };
@@ -47,5 +66,21 @@
       port = 81;
     }
   ];
-  services.caddy.virtualHosts."http://cloud.lab.hoem.tech".extraConfig = "reverse_proxy 127.0.0.1:81";
+  services.caddy.virtualHosts = {
+    "http://cloud.lab.hoem.tech".extraConfig = "redir ${httpsUrl}{uri} 308";
+    "${httpsUrl}".extraConfig = ''
+      tls {
+        get_certificate tailscale
+      }
+      route {
+        @outside not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48 127.0.0.1 ::1
+        respond @outside "Connect through Tailscale to access Nextcloud." 403
+        redir /.well-known/carddav /remote.php/dav/ 301
+        redir /.well-known/caldav /remote.php/dav/ 301
+        reverse_proxy 127.0.0.1:81 {
+          header_up Host cloud.lab.hoem.tech
+        }
+      }
+    '';
+  };
 }

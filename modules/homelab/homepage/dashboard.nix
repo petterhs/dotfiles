@@ -1,9 +1,10 @@
 # Dashboard content, independent of host-specific reverse-proxy routing.
-{ config, ... }:
+{ config, lib, ... }:
 let
   base =
     if config.homelab.labDomain != null then config.homelab.labDomain else config.networking.hostName;
   url = path: "http://${path}";
+  cloudUrl = config.services.nextcloud.settings."overwrite.cli.url" or (url "cloud.${base}");
 in
 {
   services.homepage-dashboard = {
@@ -14,21 +15,17 @@ in
 
     services = [
       {
-        "Overview" = [
-          {
-            "Home" = {
-              href = url "home.${base}";
-              icon = "house";
-              description = "This dashboard";
-            };
-          }
-        ];
-      }
-      {
         "Cloud & Sync" = [
           {
+            "Family Calendar" = {
+              href = "${cloudUrl}/apps/calendar/";
+              icon = "nextcloud-calendar";
+              description = "Shared calendar & CalDAV";
+            };
+          }
+          {
             "Nextcloud" = {
-              href = url "cloud.${base}";
+              href = cloudUrl;
               icon = "nextcloud";
               description = "Cloud storage";
             };
@@ -79,75 +76,123 @@ in
         ];
       }
       {
-        "Media" = [
-          {
-            "Jellyfin" = {
-              href = url "jellyfin.${base}";
-              icon = "jellyfin";
-              description = "Movies & TV";
-            };
-          }
-          {
-            "Audiobookshelf" = {
-              href = url "audiobookshelf.${base}";
-              icon = "audiobookshelf";
-              description = "Audiobooks";
-            };
-          }
-          {
-            "Calibre" = {
-              href = url "calibre.${base}";
-              icon = "calibre-web";
-              description = "E-books";
-            };
-          }
-          {
-            "Music Assistant" = {
-              href = url "music.${base}";
-              icon = "music-assistant";
-              description = "Music library";
-            };
-          }
-        ];
+        "Media" =
+          lib.optionals config.services.immich.enable [
+            {
+              "Immich" = {
+                href = url "immich.${base}";
+                icon = "immich";
+                description = "Photo & video backup";
+              };
+            }
+          ]
+          ++ [
+            {
+              "Jellyfin" = {
+                href = url "jellyfin.${base}";
+                icon = "jellyfin";
+                description = "Movies & TV";
+              };
+            }
+            {
+              "Audiobookshelf" = {
+                href = url "audiobookshelf.${base}";
+                icon = "audiobookshelf";
+                description = "Audiobooks";
+              };
+            }
+            {
+              "Calibre" = {
+                href = url "calibre.${base}";
+                icon = "calibre-web";
+                description = "E-books";
+              };
+            }
+            {
+              "Music Assistant" = {
+                href = url "music.${base}";
+                icon = "music-assistant";
+                description = "Music library";
+              };
+            }
+          ];
       }
       {
-        "*arr Stack" = [
-          {
-            "Radarr" = {
-              href = url "radarr.${base}";
-              icon = "radarr";
-              description = "Movies";
-            };
-          }
-          {
-            "Sonarr" = {
-              href = url "sonarr.${base}";
-              icon = "sonarr";
-              description = "TV series";
-            };
-          }
-          {
-            "Prowlarr" = {
-              href = url "prowlarr.${base}";
-              icon = "prowlarr";
-              description = "Indexer manager";
-            };
-          }
-          {
-            "Bazarr" = {
-              href = url "bazarr.${base}";
-              icon = "bazarr";
-              description = "Subtitles";
-            };
-          }
-          {
-            "ReadMeABook" = {
-              href = url "readmeabook.${base}";
-              icon = "sh-readmeabook.svg";
-              description = "Audiobook requests";
-            };
-          }
-        ];
+        "*arr Stack" =
+          lib.optionals config.services.seerr.enable [
+            {
+              "Seerr" = {
+                href = url "seerr.${base}";
+                icon = "seerr";
+                description = "Movie & TV requests";
+              };
+            }
+            {
+              "Decluttarr" = {
+                href = url "sonarr.${base}/activity/queue";
+                icon = "decluttarr";
+                description = "Queue monitor · dry run · opens Sonarr";
+              };
+            }
+            {
+              "Maintainerr" = {
+                href = url "maintainerr.${base}";
+                icon = "maintainerr";
+                description = "Library cleanup · configure rules first";
+              };
+            }
+            {
+              "Pinchflat NGX" = {
+                href = url "pinchflat.${base}";
+                icon = "pinchflat";
+                description = "YouTube subscriptions & downloads";
+              };
+            }
+            {
+              "Automatic Ripping Machine" = {
+                href = url "arm.${base}";
+                icon = "automatic-ripping-machine";
+                description = "DVD/CD ripping · start on demand";
+              };
+            }
+          ]
+          ++ [
+            {
+              "Radarr" = {
+                href = url "radarr.${base}";
+                icon = "radarr";
+                description = "Movies";
+              };
+            }
+            {
+              "Sonarr" = {
+                href = url "sonarr.${base}";
+                icon = "sonarr";
+                description = "TV series";
+              };
+            }
+            {
+              "Prowlarr" = {
+                href = url "prowlarr.${base}";
+                icon = "prowlarr";
+                description = "Indexer manager";
+              };
+            }
+            {
+              "Bazarr" = {
+                href = url "bazarr.${base}";
+                icon = "bazarr";
+                description = "Subtitles";
+              };
+            }
+            {
+              "ReadMeABook" = {
+                href = url "readmeabook.${base}";
+                icon = "sh-readmeabook.svg";
+                description = "Audiobook requests";
+              };
+            }
+          ];
       }
       {
         "Food" = [
@@ -167,10 +212,6 @@ in
       theme = "dark";
       color = "slate";
       layout = {
-        "Overview" = {
-          style = "row";
-          columns = 4;
-        };
         "Cloud & Sync" = {
           style = "row";
           columns = 4;

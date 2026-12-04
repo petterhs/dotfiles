@@ -2,37 +2,41 @@
 
 ## Design and scope
 
+**Manual backups only.** No backup timer or boot-start backup is configured.
+Run `sudo prepotente-backup run` when you want a fresh collection and upload.
+
 Restic encrypts and compresses a local, versioned repository on the system SSD.
 Content deduplication reuses unchanged audiobook/book data between backups.
 The official `proton-drive-cli` uploads only that encrypted repository to
 `/my-files/prepotente-backups/repository-<restic-id>` in the user's Proton Drive.
-Movies, TV shows and the media Downloads directory are excluded by an explicit
-library allowlist. Existing encrypted migration archives are retained locally.
+The media allowlist keeps the backup focused on books and audio rips.
+See [the backup module](../modules/hosts/prepotente-backups.nix) for the
+configured paths and services.
 
-Included:
+The repository includes the following data.
 
 - Home Assistant configuration/history, Zigbee/Matter/Thread/MQTT identities/state.
 - Music Assistant, Mealie, recipe queue, media application settings/databases,
   Syncthing identity/index, Nextcloud files and its PostgreSQL database.
 - ReadMeABook's embedded PostgreSQL, Redis and app state as a stopped-container copy.
 - PostgreSQL `hass`/`nextcloud` custom dumps and global roles.
-- `/home/petter`, excluding Media, Downloads, caches, Trash and migration archive directories.
+- The server user's home directory, excluding Media, Downloads, caches, Trash
+  and migration archives.
 - SSH host keys for recovery. Do not blindly clone host identities onto another live server.
 - Production readiness markers, installed only after matched state/DB restoration.
-- Only `Audiobooks`, `Books`, and `Audiobooks-inbox` from `tank/media`.
+- `Audiobooks`, `Books`, `Audiobooks-inbox` and `Rips/audio` from `tank/media`.
+- Immich photos and videos from `tank/immich` and its PostgreSQL export.
+- Seerr, Maintainerr, Decluttarr, Pinchflat NGX and ARM configuration.
 
-The main book/audiobook libraries occupy about 60 GB, and Audiobooks-inbox adds
-about 48 GB. The selected paths total about 108 GB before deduplication. Allow
-roughly that much
-plus application data/history on the SSD and cloud for the initial repository;
-identical inbox/library content is deduplicated.
-Future Immich/Frigate datasets are **not covered**: add their files and consistent
-database exports when enabling those services.
+Movies, TV, Downloads, downloaded YouTube media, video rips and Frigate are
+outside the backup scope. Before the first run, check current source sizes and
+allow room for staging, the local encrypted repository and its cloud copy.
 
-Collection starts at 03:30–03:50 local time daily. Home controllers pause briefly
+During a manual collection, home controllers pause briefly
 for their matched state copy and HA database dump, then resume. Other writers
 pause separately; ReadMeABook may take up to its normal shutdown timeout. A ZFS
-snapshot captures the book libraries. All applications resume before compression,
+snapshot captures the book libraries and a simultaneous snapshot captures Immich.
+All applications resume before compression,
 hashing and cloud transfer. The snapshot is mounted read-only in the collection
 service's private mount namespace; only allowlisted libraries enter Restic.
 Failed collection resumes previously active services, with an ExecStopPost
@@ -42,18 +46,14 @@ removed afterward. A hard kill/power loss can leave private staging or an owned
 
 ## Encryption and access
 
-The Restic password is in `secrets/prepotente.yaml` as `backup_restic_password`,
-encrypted for prepotente and the two admin recovery keys. It is installed root-only
-under `/run/secrets`. **Do not generate a replacement password for an existing
-repository**; use Restic's key-management procedures when rotation is required.
+The Restic password is the SOPS entry `backup_restic_password` in
+`secrets/prepotente.yaml`. The decrypted file is root-only under `/run/secrets`.
+Use Restic's key-management procedures when rotating an existing repository.
 
-The isolated `proton-backup` system account can read only the encrypted repository,
-not the Restic password or plaintext application state. Its Proton session is
-stored through the CLI's supported `pass` backend, encrypted by a local GPG key.
-That key has no passphrase so unattended boots work; filesystem access to its
-state is restricted to the service account/root. It does not protect credentials
-from root or compromise of the uploader account. No Proton password is placed in
-Git, SOPS, command arguments or this chat; browser login handles authentication.
+The isolated `proton-backup` account reads the encrypted repository. Its Proton
+session is stored in the CLI's GPG-backed `pass` store with access restricted
+to the service account and root. Authenticate to Proton through the browser
+login flow.
 
 On an admin computer, retrieve the Restic password with:
 
@@ -61,16 +61,12 @@ On an admin computer, retrieve the Restic password with:
 sops decrypt --extract '["backup_restic_password"]' secrets/prepotente.yaml
 ```
 
-Store it in your password manager with the recovery instructions. Do not paste
-it into chat. Keep an independent admin age recovery identity; losing all copies
-of the encryption password/identities makes the encrypted backup unrecoverable.
+Store the password in your password manager with the recovery instructions and
+keep an independent admin age recovery identity.
 
-## First setup (not performed yet)
+## First setup
 
-Review/build, then switch prepotente normally. No uploads or application pauses
-occur until the authenticated restore check has enabled the root-owned marker.
-
-On prepotente:
+Build and switch prepotente, then set up Proton login and verify a test restore.
 
 ```sh
 sudo prepotente-backup setup
@@ -85,37 +81,54 @@ sudo prepotente-backup verify
 sudo prepotente-backup run
 ```
 
-`verify` uploads a small encrypted test repository, downloads it, decrypts its
-canary and compares the bytes. Only success enables the daily schedule. The
-throwaway probe is then moved to Proton trash; production cloud backups are not
-deleted by these jobs. `run` starts the first real backup asynchronously.
+`verify` uploads and downloads a small encrypted test repository, decrypts its
+canary and compares the bytes. The probe then moves to Proton trash. `run`
+starts the backup asynchronously and starts the upload after collection succeeds.
 
 ```sh
 sudo journalctl -fu prepotente-backup -u prepotente-proton-upload
 sudo prepotente-backup status
 ```
 
-A completed local collection is not a completed cloud backup. Check `upload.json`
-for the last successful upload/read-back time. Every upload reads back and hashes
-its config, latest encrypted snapshot and one encrypted data pack. Local Restic
-metadata integrity checks run during collection. Mobile/email failure alerts are
-not configured; check status and `systemctl --failed` periodically.
+Use `status` to check the last successful collection and upload separately.
+Every successful upload reads back and hashes the repository config, latest
+encrypted snapshot and one encrypted data pack. Check `systemctl --failed` for
+failed jobs.
+
+## Progress and manual upload-only retry
+
+If collection succeeded and upload failed, retry the existing repository:
+
+```sh
+sudo prepotente-backup retry-upload
+sudo journalctl -fu prepotente-proton-upload
+```
+
+The retry reuses the current encrypted repository. It content-checks and skips
+matching files in Proton and uploads missing or differing objects.
+
+Local collection prints byte percentage, GB processed, file counts and Restic's
+estimated remaining time. Upload prints object percentage and processed/total,
+uploaded/skipped/failed/queued counts and current-file percentages every ten
+seconds. Upload percentage measures objects, including directories and
+metadata. Skip checks can spend time reading local files. Read-back verification
+has its own progress stage.
+
+For upload failures, inspect `last-transfer-output.txt` and
+`last-command-error.txt` privately in the uploader's state directory.
+Share the journal's numeric progress or a redacted error summary.
 
 ## Retention and maintenance
 
-Local retention is 14 daily, 8 weekly and 12 monthly snapshots, grouped by host
-and tag. Local unused data is pruned. Cloud uploads are **additive**: they merge
-immutable Restic objects and retain earlier snapshots/data/indexes even when
-local pruning has removed them. The cloud therefore keeps more history and is
-not bounded by the local retention settings. Review Proton storage periodically.
-No destructive cloud synchronization or automatic cloud pruning is configured.
-A new repository identity gets a new remote folder, preventing accidental mixing
-of unrelated repositories. Repo format upgrades require checking transport and
-restores again; do not treat this as a live mounted Restic cloud backend.
+Local collection prunes unused data according to the retention policy in the
+[backup implementation](../scripts/prepotente-backup.py). A shared lock keeps
+upload and local repository modification apart.
 
-A shared filesystem lock keeps upload and repository modification apart. The
-local encrypted copy remains useful during a network outage; upload failure is
-reported as a failed systemd service and retried by the next successful collection.
+Cloud uploads merge encrypted objects additively, so remote snapshots, packs,
+indexes and encrypted key files can survive local pruning. Review cloud usage
+periodically. When rotating credentials, review retained cloud keys as well as
+local keys. Each new repository ID gets its own remote folder. Verify uploads
+and restores after a repository format upgrade.
 
 ## Recovery
 
@@ -142,8 +155,8 @@ controllers or cloned Syncthing identities. No automatic in-place restore exists
 
 ## Updating this setup
 
-Production configuration: `modules/hosts/prepotente-backups.nix`.
-Implementation: `scripts/prepotente-backup.py`.
-When adding a persistent service, update its state paths, writers and DB exports
-here and document recovery. Keep the explicit media allowlist; do not replace it
-with the whole media pool. Never upload plaintext staging or the secret store.
+When adding a persistent service, review its state paths and writers in the
+[backup module](../modules/hosts/prepotente-backups.nix), and its database
+exports in the [backup implementation](../scripts/prepotente-backup.py).
+Document how to restore the new state and database together. Keep the explicit
+media allowlist and upload only the encrypted repository.

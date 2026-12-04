@@ -59,7 +59,10 @@ dotfiles/
 - Dedicated service users, local PostgreSQL peer authentication, Proton download namespace
 - SSD system/application state and a single-disk ZFS media pool with monthly scrubbing
 - Migration status and remaining work: [replacement guide](docs/littleboy-server-replacement.md)
-- Encrypted incremental Proton Drive backups are prepared; authentication and first upload are pending.
+- New applications, calendar sync, credentials and image updates:
+  [prepotente applications](docs/prepotente-apps.md).
+- Encrypted incremental Proton Drive backups succeeded and passed upload read-back checks.
+  Manual backups only; no scheduled backup timer.
   Scope/setup/recovery: [prepotente backups](docs/prepotente-backups.md).
   Existing encrypted migration archives are retained.
 

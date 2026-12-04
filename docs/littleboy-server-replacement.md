@@ -52,9 +52,17 @@ suppress them when changing the associated packages.
 
 The user now wants Proton Drive backups of application state, personal files,
 books and audiobooks, excluding movies/TV. See [backup setup and recovery](prepotente-backups.md).
-Configuration is prepared but requires deployment, private browser authentication,
-a small encrypted cloud restore check and a first successful real upload before
-claiming an active cloud backup. No Proton account connection/upload has happened.
+The configuration is installed; browser authentication and the encrypted cloud
+restore probe passed. The local repository is 61.68 GB (57.45 GiB). After the
+initial upload reported a failed item, an upload-only retry succeeded on
+2026-11-30 at 00:14 CET with all read-back checks passing. It took 9m20s and sent
+about 36 MB, reusing already uploaded content.
+
+The user chose **manual backups only**. The original nightly timer is removed
+in the prepared configuration; deploy it with nixos-rebuild. Existing verified
+legacy markers remain valid without another login/probe. Manual `run` collects
+and uploads; `retry-upload` only retries the current encrypted repository. Do
+not add a timer or resume automatic jobs without a new user request.
 
 Existing encrypted migration archives remain at
 `/home/petter/migration-backups/` on prepotente, with private staged recovery data
