@@ -873,6 +873,23 @@
         "type": "github"
       }
     },
+    "rfid-jukebox": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796413288,
+        "narHash": "sha256-bG2HRtYbjh6rdy13mJLawxe1NRxkPocS69oNOTcUIjY=",
+        "path": "/home/s27731/rfid_jukebox",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/s27731/rfid_jukebox",
+        "type": "path"
+      }
+    },
     "root": {
       "inputs": {
         "catppuccin": "catppuccin",
@@ -884,6 +901,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_4",
         "nixvim-config": "nixvim-config",
+        "rfid-jukebox": "rfid-jukebox",
         "sops-nix": "sops-nix",
         "vpn-confinement": "vpn-confinement"
       }

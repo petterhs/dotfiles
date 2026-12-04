@@ -19,6 +19,10 @@
       url = "github:petterhs/family-recipe-importer";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    rfid-jukebox = {
+      url = "path:/home/s27731/rfid_jukebox";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -45,6 +49,7 @@
       hermes-agent,
       nix-bitcoin,
       family-recipe-importer,
+      rfid-jukebox,
       ...
     }@inputs:
     let

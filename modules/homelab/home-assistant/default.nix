@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, inputs, ... }:
 {
   services.home-assistant = {
     enable = true;
@@ -44,7 +44,7 @@
     # Add Python deps needed by HA (e.g., PostgreSQL driver)
     extraPackages = ps: with ps; [ psycopg2 ];
 
-    customComponents = with pkgs.home-assistant-custom-components; [
+    customComponents = (with pkgs.home-assistant-custom-components; [
       waste_collection_schedule
       samsungtv-smart
       adaptive_lighting
@@ -53,6 +53,8 @@
       ha_washdata
       pax_ble
       uix
+    ]) ++ [
+      inputs.rfid-jukebox.packages.${pkgs.stdenv.hostPlatform.system}.home-assistant-component
     ];
 
     customLovelaceModules = with pkgs.home-assistant-custom-lovelace-modules; [
