@@ -6,6 +6,8 @@
 }:
 let
   ready = "/var/lib/prepotente-media-ready";
+  # Keep the webhook destination and the namespace's LAN exception in sync.
+  homeAssistantAddress = "192.168.68.71";
   hook = pkgs.writeShellApplication {
     name = "qb-on-finish";
     runtimeInputs = with pkgs; [
@@ -15,7 +17,7 @@ let
     text = ''
       jq -n --arg torrent "$1" '{torrent: $torrent}' |
         curl --fail --silent --show-error -H 'Content-Type: application/json' \
-          --data-binary @- http://192.168.68.64:8123/api/webhook/qbittorrent
+          --data-binary @- http://${homeAssistantAddress}:8123/api/webhook/qbittorrent
     '';
   };
   mediaService = name: {
@@ -169,7 +171,7 @@ in
         unitConfig.ConditionPathExists = ready;
       };
     };
-  vpnNamespaces.proton.allowedEgress = [ "192.168.68.64" ];
+  vpnNamespaces.proton.allowedEgress = [ homeAssistantAddress ];
   sops.secrets.proton-wireguard.restartUnits = [ "proton.service" ];
 
   services.caddy = {

@@ -15,6 +15,7 @@ in
     owner = "petter";
     group = "users";
     mode = "0400";
+    restartUnits = [ "hermes-agent.service" ];
   };
 
   sops.secrets."signal-cli-account" = {

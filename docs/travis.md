@@ -1,6 +1,6 @@
 # travis — Raspberry Pi 4 + Hermes
 
-Headless NixOS host for [Hermes Agent](https://hermes-agent.nousresearch.com/) with `signal-cli`, talking to Mealie on littleboy over Tailscale.
+Headless NixOS host for Hermes Agent and `signal-cli`, talking to Mealie and the recipe queue on prepotente over Tailscale. [Hermes Agent](https://hermes-agent.nousresearch.com/)
 
 Yes: flash a generic NixOS aarch64 SD image first, boot, then switch to this flake (`.#travis`). That is the normal Raspberry Pi workflow. Fan/case need no special Nix settings.
 
@@ -180,12 +180,17 @@ hermes --tui
 
 Without group membership you get `PermissionError` on `/var/lib/hermes/.hermes/.env`. Workaround: `sudo -u hermes -H hermes --tui`.
 
-## 6. Mealie (later)
+## 6. Mealie and recipe queue
 
-Mealie stays on littleboy. Point Hermes at it over the tailnet when ready (put the Bearer token in `hermes_env`, not in Nix):
+Set these endpoints in the SOPS `hermes_env` entry.
 
-- `http://mealie.lab.hoem.tech` or `http://littleboy:9000`
-- Create a long-lived token in Mealie at `/user/profile/api-tokens`
+- `MEALIE_URL=http://mealie.lab.hoem.tech`
+- `RECIPE_QUEUE_URL=http://prepotente:8088`
+
+Keep `MEALIE_API_TOKEN` and `RECIPE_QUEUE_TOKEN` in the same encrypted entry.
+Create a Mealie token at `/user/profile/api-tokens` if needed. A NixOS switch
+refreshes Hermes's local dotenv file and restarts the gateway when the SOPS
+entry changes.
 
 ## Layout in this repo
 
