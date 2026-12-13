@@ -84,7 +84,7 @@ Travis keeps the **shared** `secrets/id_ed25519.pub` in `authorizedKeys`, so you
 
 ## 4. Deploy / update travis (do not build on the Pi)
 
-The Pi 4 (4GB) will OOM compiling the kernel. **Always build on fatman** (or another beefy NixOS box) and push the result.
+Build on prepotente or fatman and deploy the result to the Pi. Both builders use `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` to run ARM builds.
 
 Why it was so slow: `nixos-hardware`’s downstream `linux-rpi` is often **not** on `cache.nixos.org`, so flake updates trigger a multi-hour kernel compile. Travis is set to **mainline** `pkgs.linuxPackages` (cached) for headless use; fatman has `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]`.
 
@@ -106,15 +106,20 @@ nixos-rebuild switch --flake '.#travis' \
 
 You will be prompted for the `nixos` SSH password, then again for sudo (same password if that is how the image is set up). After this succeeds, hostname becomes `travis`, user `petter` exists, and the shared SSH pubkey is authorized.
 
-**Later updates** (after first successful switch):
+**Later updates from prepotente** (after first successful switch):
+
+Update prepotente's checkout and rebuild it once to activate ARM emulation. Then run these commands on prepotente:
 
 ```bash
-nixos-rebuild switch --flake '.#travis' \
+nixos-rebuild build --flake ~/dotfiles#travis
+ssh petter@travis true
+nixos-rebuild switch --flake ~/dotfiles#travis \
   --target-host petter@travis \
-  --use-remote-sudo
+  --elevate=sudo --ask-elevate-password
 ```
 
-(`petter@192.168.68.74` or the Tailscale name also work once Tailscale is up.)
+If your travis SSH key is on your workstation, load it into your local SSH agent and connect to prepotente with `ssh -A petter@prepotente` for this deployment.
+
 ## 5. Link signal-cli (once)
 
 `signal-cli` runs as user `signal-cli` with `HOME=/var/lib/signal-cli`. Link it as a secondary Signal device:

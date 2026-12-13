@@ -22,6 +22,9 @@
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;
 
+  # Build travis's aarch64 system here.
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
   # Join as a new machine with `sudo tailscale up`; keep OpenSSH key login.
   # Do not copy littleboy's /var/lib/tailscale machine identity.
   services.tailscale = {
@@ -51,6 +54,7 @@
   users.users.petter = {
     isNormalUser = true;
     uid = 1000;
+    shell = pkgs.fish;
     extraGroups = [
       "wheel"
       "networkmanager"
@@ -58,6 +62,15 @@
     # Set a private local/sudo password from the installer before rebooting.
     initialHashedPassword = "!";
     openssh.authorizedKeys.keyFiles = [ ../../secrets/id_ed25519.pub ];
+  };
+  programs.fish.enable = true;
+  home-manager.users.petter = {
+    imports = [ ../../home/programs/terminal.nix ];
+    home = {
+      username = "petter";
+      homeDirectory = "/home/petter";
+      stateVersion = "26.11";
+    };
   };
   security.sudo.wheelNeedsPassword = true;
   services.openssh = {

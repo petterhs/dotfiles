@@ -2,6 +2,7 @@
 
 {
   imports = [
+    ./programs/terminal.nix
     ./programs/tmux.nix
   ];
 
@@ -21,7 +22,6 @@
 
     # Terminal utilities
     ripgrep # recursively searches directories for a regex pattern
-    eza # A modern replacement for 'ls'
     dust
     yazi
     lsd
@@ -91,8 +91,6 @@
 
   # Common programs (no theming for server)
   programs = {
-    bat.enable = true;
-    fzf.enable = true;
     btop.enable = true;
     difftastic = {
       enable = true;
@@ -100,55 +98,9 @@
     };
   };
 
-  # starship - an customizable prompt for any shell
-  programs.starship = {
-    enable = true;
-    enableFishIntegration = true;
-    # custom settings
-    settings = {
-      aws.disabled = true;
-    };
-  };
-
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
-  };
-
-  programs.bash = {
-    enable = true;
-    enableCompletion = true;
-    bashrcExtra = ''
-      export PATH="$PATH:$HOME/bin:$HOME/.local/bin:$HOME/go/bin"
-    '';
-
-    shellAliases = {
-      cat = "bat";
-    };
-  };
-
-  programs.fish = {
-    enable = true;
-    interactiveShellInit = ''
-      set fish_greeting # empty string to disable the welcome message
-    '';
-    shellAliases = {
-      cat = "bat";
-      ls = "eza -a";
-      gs = "git status";
-      cd = "z";
-    };
-  };
-
-  programs.fd = {
-    enable = true;
-    hidden = true;
-  };
-
-  programs.zoxide = {
-    enable = true;
-    enableFishIntegration = true;
-    enableBashIntegration = true;
   };
 
   # configuration is compatible with. This helps avoid breakage

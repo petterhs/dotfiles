@@ -148,6 +148,8 @@
           };
           modules = [
             sops-nix.nixosModules.sops
+            home-manager.nixosModules.home-manager
+            ./modules/common/server-home-manager.nix
             ./hosts/prepotente/hardware-configuration.nix
             ./modules/hosts/prepotente.nix
           ];
