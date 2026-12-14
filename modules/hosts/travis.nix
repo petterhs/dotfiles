@@ -1,7 +1,47 @@
 # travis — Raspberry Pi 4 Hermes host
-{ lib, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  nixvim = inputs.nixvim-config.packages.${pkgs.stdenv.hostPlatform.system}.default;
+in
 {
   networking.hostName = "travis";
+
+  home-manager.users.petter._module.args.nixvimPackage = nixvim.extend {
+    nixpkgs.pkgs = lib.mkForce (
+      nixvim.config.nixpkgs.pkgs.appendOverlays [
+        (final: prev: {
+          vimPlugins = prev.vimPlugins.extend (
+            _: plugins: {
+              copilot-lua = plugins.copilot-lua.overrideAttrs (_: {
+                src = final.fetchFromGitHub {
+                  owner = "zbirenbaum";
+                  repo = "copilot.lua";
+                  rev = "cff29d14b2ff2c8d231ba47653fe2125f497053e"; # v3.0.0
+                  hash = "sha256-lfma6pmMPVs4AOwkj69UoSI6Ue7RW4rOuwa1+G5UJ50=";
+                };
+              });
+            }
+          );
+        })
+      ]
+    );
+  };
+
+  dotfiles.workarounds.travis-copilot-source = {
+    since = "2026-12-14";
+    description = "The Nixvim input's copilot.lua 3.0.0 archive hash mismatches. Fetch the verified release commit on travis.";
+    upstream = "https://github.com/zbirenbaum/copilot.lua/releases/tag/v3.0.0";
+    files = [
+      "modules/hosts/travis.nix"
+      "home/common.nix"
+    ];
+    removeWhen = "The Nixvim input builds its unmodified aarch64 package again. Remove the travis override and this reminder after a successful build.";
+  };
 
   # Downstream linux-rpi from nixos-hardware is no longer on cache.nixos.org —
   # building it OOMs a 4GB Pi. Mainline is fine for headless Hermes + Tailscale.

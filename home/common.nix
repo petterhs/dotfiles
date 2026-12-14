@@ -1,4 +1,10 @@
-{ pkgs, nixvim-config, ... }:
+{
+  lib,
+  pkgs,
+  nixvim-config,
+  nixvimPackage,
+  ...
+}:
 
 {
   imports = [
@@ -6,10 +12,13 @@
     ./programs/tmux.nix
   ];
 
+  _module.args.nixvimPackage =
+    lib.mkDefault
+      nixvim-config.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
   # Common packages for both desktop and server
   home.packages = with pkgs; [
-    # nixvim config
-    nixvim-config.packages.${pkgs.stdenv.hostPlatform.system}.default
+    nixvimPackage
 
     # Basic system tools
     vim
