@@ -8,6 +8,18 @@ let
   ready = "/var/lib/prepotente-media-ready";
   # Keep the webhook destination and the namespace's LAN exception in sync.
   homeAssistantAddress = "192.168.68.71";
+  allowQbittorrentWebui = pkgs.writeShellApplication {
+    name = "allow-qbittorrent-webui";
+    runtimeInputs = [
+      pkgs.iproute2
+      pkgs.iptables
+    ];
+    text = ''
+      rule=(-i veth-proton -s ${config.vpnNamespaces.proton.bridgeAddress}/32 -p tcp --dport 8080 -j ACCEPT)
+      ip netns exec proton iptables -w -C INPUT "''${rule[@]}" ||
+        ip netns exec proton iptables -w -I INPUT 1 "''${rule[@]}"
+    '';
+  };
   hook = pkgs.writeShellApplication {
     name = "qb-on-finish";
     runtimeInputs = with pkgs; [
@@ -157,11 +169,9 @@ in
         }
       ];
       proton = {
-        # Only host-originated API access. No broad inbound port mapping.
-        postStart = ''
-          ${pkgs.iproute2}/bin/ip netns exec proton ${pkgs.iptables}/bin/iptables \
-            -I INPUT 1 -i veth-proton -s 192.168.15.5/32 -p tcp --dport 8080 -j ACCEPT
-        '';
+        # VPN-Confinement replaces the filter table on reload.
+        postStart = lib.getExe allowQbittorrentWebui;
+        serviceConfig.ExecReload = lib.mkAfter [ (lib.getExe allowQbittorrentWebui) ];
       };
       caddy.unitConfig.ConditionPathExists = ready;
       docker-readmeabook = {
