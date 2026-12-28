@@ -68,6 +68,7 @@ in
       "family-recipe-importer-queue.service"
       "network-online.target"
     ];
+    wants = [ "network-online.target" ];
     unitConfig.ConditionPathExists = ready;
     environment = {
       WHISPER_MODEL = "base";
