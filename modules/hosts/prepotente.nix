@@ -2,6 +2,7 @@
 { pkgs, ... }:
 {
   imports = [
+    ../common/workarounds.nix
     ./prepotente-storage.nix
     ./prepotente-download-vpn.nix
     ./prepotente-media.nix
@@ -17,6 +18,18 @@
     ./prepotente-entrypoints.nix
     ./prepotente-backups.nix
   ];
+
+  nixpkgs.overlays = [ (import ../../overlays/python-flit-core.nix) ];
+  dotfiles.workarounds.python-flit-core-4 = {
+    description = "calibre-web, its dependencies, pydaikin, and Music Assistant fail against current Python packaging and pytest, or OOM during install checks on this 16 GiB host. Patch those packages locally.";
+    since = "2026-12-25";
+    upstream = "https://github.com/NixOS/nixpkgs/pull/607175";
+    files = [
+      "overlays/python-flit-core.nix"
+      "modules/hosts/prepotente.nix"
+    ];
+    removeWhen = "nixos-unstable builds calibre-web and pydaikin without local patches, and Music Assistant install checks can run on this host without OOM. Remove the overlay, this entry, and rebuild Home Assistant.";
+  };
 
   networking.hostName = "prepotente";
   networking.networkmanager.enable = true;
